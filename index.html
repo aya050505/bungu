@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="文具お買い物">
+<meta name="theme-color" content="#ff8fb1">
+<title>文具女子博 お買い物メモ</title>
+<style>
+  :root {
+    --aya: #ff8fb1;
+    --ko: #6cc7e8;
+    --hana: #a3d977;
+    --bg: #fff7fb;
+    --card: #ffffff;
+    --ink: #3a3a3a;
+    --muted: #999;
+    --danger: #ff5a5a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body { padding: env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 20px); }
+  header {
+    text-align: center;
+    padding: 18px 0 8px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+  header .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* 合計バナー */
+  .grand {
+    background: linear-gradient(135deg, #ff8fb1, #ffb38f);
+    color: #fff;
+    border-radius: 18px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(255,143,177,0.35);
+    margin-bottom: 16px;
+  }
+  .grand .label { font-size: 13px; opacity: .9; }
+  .grand .amount { font-size: 34px; font-weight: 800; margin-top: 2px; }
+
+  /* 人カード */
+  .person {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    border-top: 6px solid var(--clr);
+  }
+  .person.aya  { --clr: var(--aya); }
+  .person.ko   { --clr: var(--ko); }
+  .person.hana { --clr: var(--hana); }
+
+  .p-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .p-name {
+    font-size: 19px;
+    font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--clr); display:inline-block; }
+  .p-total { text-align: right; }
+  .p-total .num { font-size: 22px; font-weight: 800; }
+  .p-total .num.over { color: var(--danger); }
+
+  /* 予算バー */
+  .budget-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .budget-row input {
+    width: 90px; border: 1px solid #eee; border-radius: 8px;
+    padding: 6px 8px; font-size: 14px; text-align: right;
+    background: #fafafa;
+  }
+  .bar {
+    height: 8px; border-radius: 5px; background: #eee; overflow: hidden; margin-bottom: 10px;
+  }
+  .bar > span { display:block; height:100%; background: var(--clr); transition: width .3s; }
+  .bar > span.over { background: var(--danger); }
+  .remain { font-size: 12px; margin-bottom: 8px; }
+  .remain.over { color: var(--danger); font-weight: 700; }
+
+  /* アイテム一覧 */
+  ul.items { list-style: none; margin: 0 0 8px; padding: 0; }
+  ul.items li {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 4px; border-bottom: 1px dashed #eee;
+    font-size: 15px;
+  }
+  ul.items li .it-name { flex: 1; margin-right: 8px; word-break: break-all; }
+  ul.items li .it-price { font-weight: 700; margin-right: 10px; white-space: nowrap; }
+  .del {
+    background: none; border: none; color: var(--danger);
+    font-size: 22px; line-height: 1; padding: 6px 12px; cursor: pointer;
+  }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 0; }
+
+  /* 入力フォーム */
+  .add {
+    display: flex; gap: 6px; margin-top: 6px;
+  }
+  .add input.name {
+    flex: 1; min-width: 0;
+    border: 1px solid #eee; border-radius: 10px; padding: 10px; font-size: 15px;
+    background: #fafafa;
+  }
+  .add input.price {
+    width: 84px;
+    border: 1px solid #eee; border-radius: 10px; padding: 10px; font-size: 15px; text-align: right;
+    background: #fafafa;
+  }
+  .add button {
+    border: none; border-radius: 10px; padding: 0 14px;
+    background: var(--clr); color: #fff; font-size: 22px; font-weight: 800; cursor: pointer;
+  }
+  input:focus { outline: 2px solid var(--clr); outline-offset: 0; }
+
+  footer { text-align:center; color: var(--muted); font-size: 11px; margin-top: 18px; }
+  .reset {
+    display:block; margin: 14px auto 0; background:none; border:1px solid #eee;
+    color: var(--muted); border-radius: 20px; padding: 8px 18px; font-size: 12px;
+  }
+
+  /* 確認ダイアログ */
+  .modal-ov {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.4); align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-box {
+    background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 300px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.2);
+  }
+  .modal-msg { font-size: 15px; line-height: 1.5; text-align: center; margin-bottom: 16px; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button { flex: 1; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 700; }
+  .modal-no { background: #eee; color: #555; }
+  .modal-yes { background: var(--danger); color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖊️ 文具女子博 お買い物メモ</h1>
+  <div class="sub">予算を決めて、かしこくお買い物！</div>
+</header>
+
+<div class="grand">
+  <div class="label">3人の合計</div>
+  <div class="amount" id="grandTotal">¥0</div>
+</div>
+
+<div id="people"></div>
+
+<button class="reset" onclick="resetAll()">ぜんぶ消してリセット</button>
+<footer>データはこのiPhoneの中だけに保存されます</footer>
+
+<div id="modal" class="modal-ov">
+  <div class="modal-box">
+    <div id="modalMsg" class="modal-msg"></div>
+    <div class="modal-btns">
+      <button id="modalNo" class="modal-no">キャンセル</button>
+      <button id="modalYes" class="modal-yes">はい</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PEOPLE = [
+  { key: "aya",  name: "aya",  emoji: "💗" },
+  { key: "ko",   name: "ko",   emoji: "💙" },
+  { key: "hana", name: "hana", emoji: "💚" },
+];
+
+const STORE_KEY = "bungu_kaimono_v1";
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (d) return d;
+  } catch (e) {}
+  return { budgets: { aya: 0, ko: 0, hana: 0 }, items: { aya: [], ko: [], hana: [] } };
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+let state = load();
+
+const yen = n => "¥" + (n || 0).toLocaleString("ja-JP");
+
+function totalOf(key) {
+  return state.items[key].reduce((s, i) => s + i.price, 0);
+}
+
+function render() {
+  const container = document.getElementById("people");
+  container.innerHTML = "";
+  let grand = 0;
+
+  for (const p of PEOPLE) {
+    const items = state.items[p.key];
+    const total = totalOf(p.key);
+    grand += total;
+    const budget = state.budgets[p.key] || 0;
+    const remain = budget - total;
+    const over = budget > 0 && total > budget;
+    const pct = budget > 0 ? Math.min(100, Math.round(total / budget * 100)) : 0;
+
+    const card = document.createElement("div");
+    card.className = "person " + p.key;
+
+    let itemsHtml = "";
+    if (items.length === 0) {
+      itemsHtml = '<div class="empty">まだ購入はありません</div>';
+    } else {
+      itemsHtml = '<ul class="items">' + items.map((it, idx) =>
+        `<li>
+          <span class="it-name">${escapeHtml(it.name)}</span>
+          <span class="it-price">${yen(it.price)}</span>
+          <button class="del" onclick="delItem('${p.key}',${idx})" aria-label="削除">×</button>
+        </li>`
+      ).join("") + '</ul>';
+    }
+
+    let remainHtml = "";
+    if (budget > 0) {
+      remainHtml = over
+        ? `<div class="remain over">予算オーバー ${yen(total - budget)} 💦</div>`
+        : `<div class="remain">のこり ${yen(remain)}</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="p-head">
+        <div class="p-name"><span class="dot"></span>${p.emoji} ${p.name}</div>
+        <div class="p-total"><div class="num ${over ? "over" : ""}">${yen(total)}</div></div>
+      </div>
+      <div class="budget-row">
+        予算：¥<input type="number" inputmode="numeric" value="${budget || ""}" placeholder="0"
+          onchange="setBudget('${p.key}', this.value)">
+      </div>
+      <div class="bar"><span class="${over ? "over" : ""}" style="width:${pct}%"></span></div>
+      ${remainHtml}
+      ${itemsHtml}
+      <div class="add">
+        <input class="name" type="text" placeholder="アイテム名（例：マステ）" id="name-${p.key}">
+        <input class="price" type="number" inputmode="numeric" placeholder="円" id="price-${p.key}">
+        <button onclick="addItem('${p.key}')">＋</button>
+      </div>
+    `;
+    container.appendChild(card);
+  }
+
+  document.getElementById("grandTotal").textContent = yen(grand);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function addItem(key) {
+  const nameEl = document.getElementById("name-" + key);
+  const priceEl = document.getElementById("price-" + key);
+  const name = nameEl.value.trim();
+  let price = parseInt(priceEl.value, 10);
+  if (isNaN(price) || price < 0) price = 0;
+  if (!name && !price) return;
+  state.items[key].push({ name: name || "アイテム", price: price });
+  save();
+  render();
+}
+
+function delItem(key, idx) {
+  customConfirm("この購入を削除しますか？", function () {
+    state.items[key].splice(idx, 1);
+    save();
+    render();
+  });
+}
+
+function setBudget(key, val) {
+  const n = parseInt(val, 10);
+  state.budgets[key] = isNaN(n) ? 0 : n;
+  save();
+  render();
+}
+
+function resetAll() {
+  customConfirm("3人ぶんの予算と購入をぜんぶ消します。よろしいですか？", function () {
+    state = { budgets: { aya: 0, ko: 0, hana: 0 }, items: { aya: [], ko: [], hana: [] } };
+    save();
+    render();
+  });
+}
+
+// Documentsアプリ等でも動く自前の確認ダイアログ（標準のconfirm()は使わない）
+let modalYesHandler = null;
+function customConfirm(message, onYes) {
+  document.getElementById("modalMsg").textContent = message;
+  document.getElementById("modal").style.display = "flex";
+  modalYesHandler = onYes;
+}
+document.getElementById("modalYes").addEventListener("click", function () {
+  document.getElementById("modal").style.display = "none";
+  if (modalYesHandler) { modalYesHandler(); modalYesHandler = null; }
+});
+document.getElementById("modalNo").addEventListener("click", function () {
+  document.getElementById("modal").style.display = "none";
+  modalYesHandler = null;
+});
+
+render();
+</script>
+</body>
+</html>
